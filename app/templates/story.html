@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block page_title %}{{ title }} - {{ super() }}{% endblock %}
+{% block content %}<div id="stories">
+            <div class="story">
+                <img id="cover" src="{{ url_for('static', path='/images/covers/{}.png'.format(title)) }}" alt="">
+                <h2>{{ title }}</h2>
+                <div id="tags_group">
+                    {% for name, tags in (('Персонажи:', story.characters), ('Жанры:', story.genres)) if tags %}<div class="tags_line">
+                        <h3>{{ name }}</h3>
+                        <div class="tags_container">
+                            {% for character in tags %}<div class="tag">{{ character }}</div>{% endfor %}
+                        </div>
+                    </div>{% endfor %}
+                </div>
+                <div>{% for line in story.text.splitlines() if line %}
+                    <p>{{ line }}</p>{% endfor %}
+                </div>
+                <form action="/"><input type="submit" class="control" value="Вернуться к списку сказок" onclick="history.back()"/></form>
+            </div>
+        </div><!-- #story -->{% endblock %}

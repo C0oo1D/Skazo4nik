@@ -1,0 +1,15 @@
+# PyCharm project
+/.idea/
+
+# Virtual environment
+/.venv/
+
+# Cache
+__pycache__
+.ruff_cache
+
+# App internal
+/.env
+/app/static/images/covers/
+/app/static/images/thumbs/
+/app/logs/

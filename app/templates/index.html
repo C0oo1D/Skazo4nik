@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}<div id="stories">
+            {% for title in titles %}<a class="story" href="/stories/{{ title }}">
+                <img class="thumb" src="{{ url_for('static', path='/images/thumbs/{}.png'.format(title)) }}" alt="">
+                <h3>{{ title }}</h3>
+            </a>{% endfor %}
+        </div><!-- #stories -->
+        <div id="pages">
+            {% for page in pages %}<a class="control story page_buttons" href="{{ page.href }}"{% if page.disabled %} disabled{% endif %}>{{ page.data }}</a>{% endfor %}
+        </div><!-- #pages -->{% endblock %}

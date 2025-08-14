@@ -1,0 +1,484 @@
+/* Constants */
+:root {
+    --controls-height: 26px;
+    --controls-radius: calc(var(--controls-height) / 2);
+    --transition-speed: 0.5s;
+
+    --header-padding: 10px;
+    --header-height-add: 4px;
+    --header-elements-gap: 6px;
+
+    --toggle-width: 52px;
+}
+
+/* Accent Analogy 4 colors scheme with AAA Normal pass: usually contrast > 7 between Light and Dark, (worst case 5.4 is usually not achievable - text must be the topmost element of big-height background) */
+html {
+    --colorTintedBg: #7777;
+
+    --colorSaturation: 60%;  /* pastel colors */
+
+    --colorLightnessLightest: 90%;
+    --colorLightnessLight: 70%;
+    --colorLightnessDark: 20%;
+    --colorLightnessDarkest: 10%;
+
+    --colorMainHue: 93;
+    --colorMainLightest: hsl(var(--colorMainHue), var(--colorSaturation), var(--colorLightnessLightest));
+    --colorMainLight: hsl(var(--colorMainHue), var(--colorSaturation), var(--colorLightnessLight));
+    --colorMainDark: hsl(var(--colorMainHue), var(--colorSaturation), var(--colorLightnessDark));
+    --colorMainDarkest: hsl(var(--colorMainHue), var(--colorSaturation), var(--colorLightnessDarkest));
+
+    --colorAHue: 180;  /* 154 */
+    --colorALightest: hsl(var(--colorAHue), var(--colorSaturation), var(--colorLightnessLightest));
+    --colorALight: hsl(var(--colorAHue), var(--colorSaturation), var(--colorLightnessLight));
+    --colorADark: hsl(var(--colorAHue), var(--colorSaturation), var(--colorLightnessDark));
+    --colorADarkest: hsl(var(--colorAHue), var(--colorSaturation), var(--colorLightnessDarkest));
+
+    --colorBHue: 60;  /* 70 */
+    --colorBLightest: hsl(var(--colorBHue), var(--colorSaturation), var(--colorLightnessLightest));
+    --colorBLight: hsl(var(--colorBHue), var(--colorSaturation), var(--colorLightnessLight));
+    --colorBDark: hsl(var(--colorBHue), var(--colorSaturation), var(--colorLightnessDark));
+    --colorBDarkest: hsl(var(--colorBHue), var(--colorSaturation), var(--colorLightnessDarkest));
+
+    --colorAccentHue: 342;
+    --colorAccentLightest: hsl(var(--colorAccentHue), var(--colorSaturation), var(--colorLightnessLightest));
+    --colorAccentLight: hsl(var(--colorAccentHue), var(--colorSaturation), var(--colorLightnessLight));  /* Direct contrast with dark - 5, but with bg gradient - 7+ */
+    --colorAccentDark: hsl(var(--colorAccentHue), var(--colorSaturation), var(--colorLightnessDark));   /* Direct contrast with light - 5, but with bg gradient - 7+ */
+    --colorAccentDarkest: hsl(var(--colorAccentHue), var(--colorSaturation), var(--colorLightnessDarkest));
+}
+
+/* Light theme */
+.themed {
+    --colorMain: var(--colorMainDark);
+    --colorMainBg: linear-gradient(to top, var(--colorMainLightest), var(--colorMainLight));
+    --colorA: var(--colorADark);
+    --colorABg: linear-gradient(to bottom, var(--colorALightest), var(--colorALight));
+    --colorB: var(--colorBDark);
+    --colorBBg: linear-gradient(to bottom, var(--colorBLightest), var(--colorBLight));
+    --colorAccent: var(--colorAccentDark);
+    --colorAccentBg: linear-gradient(to bottom, var(--colorAccentLightest), var(--colorAccentLight));
+    --colorDisabled: #777;
+    --colorDisabledBg: linear-gradient(to bottom, hsl(0, 0%, var(--colorLightnessLightest)), hsl(0, 0%, var(--colorLightnessLight)));
+    --BgImg: url('../static/images/bgl.png'), linear-gradient(to top, var(--colorALightest), var(--colorALight));
+}
+
+/* Dark theme */
+#theme_switch_checkbox:checked ~ .themed {
+    --colorMain: var(--colorMainLight);
+    --colorMainBg: linear-gradient(to bottom, var(--colorMainDark), var(--colorMainDarkest));
+    --colorA: var(--colorALight);
+    --colorABg: linear-gradient(to bottom, var(--colorADark), var(--colorADarkest));
+    --colorB: var(--colorBLight);
+    --colorBBg: linear-gradient(to bottom, var(--colorBDark), var(--colorBDarkest));
+    --colorAccent: var(--colorAccentLight);
+    --colorAccentBg: linear-gradient(to bottom, var(--colorAccentDark), var(--colorAccentDarkest));
+    --colorDisabled: #777;
+    --colorDisabledBg: linear-gradient(to bottom, hsl(0, 0%, var(--colorLightnessDark)), hsl(0, 0%, var(--colorLightnessDarkest)));
+    --BgImg: url('../static/images/bgd.png'), linear-gradient(to top, var(--colorADark), var(--colorADarkest));;
+}
+
+/* Themed Main elements (static) */
+.notification, .popup, .story {
+    background: var(--colorMainBg);
+    color: var(--colorMain);
+    border-color: var(--colorMain);
+}
+#page {
+    color: var(--colorMain);
+    border-color: var(--colorMain);
+}
+
+/* Themed A elements (stories) */
+#bg {
+    background: var(--BgImg);
+}
+.tag {
+    background: var(--colorABg);
+    color: var(--colorA);
+    border-color: var(--colorA);
+}
+
+/* Themed B elements (controls) */
+input, button, select, option, .toggle, textarea, .control {
+    color: var(--colorB);
+    border-color: var(--colorB);
+    background: var(--colorBBg);
+    cursor: pointer;
+}
+input[disabled], button[disabled], select[disabled], option[disabled], .toggle[disabled], textarea[disabled], .control[disabled] {
+    color: var(--colorDisabled);
+    border-color: var(--colorDisabled);
+    background: var(--colorDisabledBg);
+    cursor: default;
+}
+
+/* Themed Accent elements (errors) */
+.notification_error, input:not(:placeholder-shown):invalid, textarea:not(:placeholder-shown):invalid {
+    color: var(--colorAccent);
+    border-color: var(--colorAccent);
+    background: var(--colorAccentBg);
+}
+
+
+/* Page settings */
+body { margin: 0 }
+#page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+#pages {
+    display: flex;
+
+    justify-content: center;
+    gap: var(--header-elements-gap);
+}
+.page_buttons {
+    flex: 1 1 0px;
+    max-width: 23px;
+}
+header, footer {
+    display: flex;
+    padding: var(--header-padding);
+    height: calc(var(--controls-height) + var(--header-height-add));
+    background-color: var(--colorTintedBg);
+}
+header {
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid;
+}
+footer {
+    flex-shrink: 0;
+    justify-content: center;
+    gap: var(--header-elements-gap);
+    border-top: 1px solid;
+}
+#header_left {
+    color: var(--colorMain);
+    display: flex;
+    align-items: center;
+    gap: var(--header-elements-gap);
+}
+#header_left h1 { margin: 0 }
+#header_right {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--header-elements-gap);
+    position: relative;
+    right: calc(var(--toggle-width) + var(--header-elements-gap));
+}
+main {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    margin: var(--header-elements-gap);
+    gap: var(--header-elements-gap);
+}
+
+
+/* Common web-safe, kid-friendly font */
+* { font-family: "Comic Sans MS", "Monaco CY", cursive }
+
+/* Common non-selectable */
+img, .page_buttons { user-select: none }
+
+/* Common controls */
+input, button, select, .toggle, .toggle::after, textarea, .tag {
+    height: var(--controls-height);
+    box-sizing: border-box;
+    border: 1px solid;
+    border-radius: var(--controls-radius);
+    padding: 0 8px;
+}
+input, textarea, #page { transition: all var(--transition-speed) ease }
+select:invalid, input::placeholder { color: gray }
+button { cursor: pointer }
+a[disabled] { pointer-events: none; }
+
+
+/* Toggle off state background */
+.toggle {
+    --toggle-stretch: 10px;
+    --toggle-knob-margin: 1px;
+    --toggle-knob-font-size: 0.75rem;
+
+    --toggle-knob-size: calc(var(--controls-height) - var(--toggle-knob-margin) * 2 - 2px);
+
+    display: flex;
+    position: relative;
+    width: var(--toggle-width);
+    padding: 0px;  /* Revert horizontal padding change in common controls */
+}
+
+/* Toggle knob field animations (cannot be handled by transition) */
+@keyframes toOn {
+    0% { color: var(--colorB); border-color: var(--colorB); background: var(--colorBBg); }
+    100% { color: var(--colorA); border-color: var(--colorA); background: var(--colorABg); }
+}
+@keyframes toOff {
+    0% { color: var(--colorA); border-color: var(--colorA); background: var(--colorABg); }
+    100% { color: var(--colorB); border-color: var(--colorB); background: var(--colorBBg); }
+}
+
+/* Toggle off state knob */
+.toggle::after {
+    display: flex;
+    position: relative;
+    justify-content: center;
+    align-items: center;
+    font-size: var(--toggle-knob-font-size);
+    top: var(--toggle-knob-margin);
+    left: var(--toggle-knob-margin);
+    width: var(--toggle-knob-size);
+    height: var(--toggle-knob-size);
+    transition: var(--transition-speed);
+    animation: toOn var(--transition-speed);
+}
+
+/* Toggle on state knob */
+.toggle_checkbox:checked + .toggle::after {
+    left: calc(100% - var(--toggle-knob-margin));
+    transform: translateX(-100%);
+    background: var(--colorABg);
+    animation: toOff var(--transition-speed);
+}
+
+/* Toggle knob enlarging animation at click */
+.toggle:active::after { width: calc(var(--toggle-knob-size) + var(--toggle-stretch)) }
+
+
+/* Theme toggle knob content field animations (cannot be handled by transition) */
+@keyframes toDark {
+    0% { content: "\263C" }
+    50% { color: transparent }
+    100% { content: "\263E" }
+}
+@keyframes toLight {
+    0% { content: "\263E" }
+    50% { color: transparent }
+    100% { content: "\263C" }
+}
+.toggle_checkbox:checked + .theme_toggle::after {
+    content: "\263E";
+    animation: toOn var(--transition-speed), toDark var(--transition-speed);
+}
+.theme_toggle::after {
+    content: "\263C";
+    animation: toOff var(--transition-speed), toLight var(--transition-speed);
+}
+
+
+/* Theme switch visual position change with overlaying transparent submit button when js is disabled */
+#theme_switch, #theme_switch_submit {
+    position: absolute;
+    top: calc(var(--header-padding) + var(--header-height-add) / 2);
+    right: var(--header-padding);
+}
+#theme_switch_submit {
+    opacity: 0;
+    width: var(--toggle-width);
+    cursor: pointer;
+}
+
+
+/* Fullscreen elements */
+#bg, .overlay {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    position: fixed;
+}
+#bg { z-index: -1 }
+.overlay {
+    z-index: 10;
+    cursor: default;
+    background-color: #000A;
+}
+
+/* Overlay and modal window common */
+.overlay, .popup {
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease-out;
+}
+
+/* Modal window */
+.popup {
+    position: fixed;
+    z-index: 20;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    padding: 15px;
+    border: 1px solid;
+    border-radius: var(--controls-radius);
+    box-shadow: 0 15px 20px rgba(0,0,0,.22), 0 20px 60px rgba(0,0,0,.3);
+}
+
+/* Overlay and modal window activated */
+.overlay:target, .overlay:target + .popup {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* Register form structure */
+#register_form {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+}
+.register_fields_col{
+    display: flex;
+    flex-direction: column;
+    row-gap: 16px;
+    width: 48%;
+}
+.form_fields_type{
+    display: block;
+    text-align: center;
+}
+.form_field{
+    display: flex;
+    flex-direction: column;
+}
+
+/* New story form structure */
+#new_story_form {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+}
+#new_story_form textarea {
+    width: 100%;
+    height: 146px;
+    resize: none;
+}
+
+
+/* Stories structure */
+#stories {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--header-elements-gap);
+}
+.story {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    width: min-content;
+    border: 1px solid;
+    border-radius: var(--controls-radius);
+    padding: var(--header-elements-gap);
+    text-decoration: none;
+    overflow: hidden;
+}
+
+.story img {
+    border-radius: calc(var(--controls-radius) - var(--header-elements-gap));
+    display: block;
+}
+.thumb { width: 320px; height: 240px }
+#cover { width: 1024px }
+
+.story h3 { margin: 0px }
+.story > h3 { text-align: center }
+.story > h2 { text-align: center; margin: var(--header-elements-gap) 0}
+.story p {
+    text-indent: 3ch;
+    text-align: justify;
+    margin: var(--header-elements-gap);
+}
+
+#tags_group{
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--header-elements-gap);
+    cursor: default;
+    margin: var(--header-elements-gap);
+    align-self: baseline;
+    align-items: baseline;
+}
+.tags_line{
+    display: contents;
+}
+.tags_line h3 {
+    grid-column: 1;
+    text-align: right;
+}
+.tags_container {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--header-elements-gap);
+    align-items: center;
+}
+
+/* Notifications structure */
+#notifications_layout {
+    z-index: 15;
+    position: absolute;
+    top: calc(var(--controls-height) + var(--header-height-add) + var(--header-padding) * 2 + 1px + var(--header-elements-gap));
+    right: var(--header-elements-gap);
+    pointer-events: none;
+}
+
+.notification {
+    width: 400px;
+    margin: 0 auto var(--header-padding) auto;
+    padding: var(--header-padding);
+    text-align: left;
+    border: 1px solid;
+    border-radius: var(--controls-radius);
+    box-shadow: 0 1px 1px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.6);
+    opacity: 0;
+    cursor: default;
+    display: none;
+}
+
+.notification_progress {
+    width: 0;
+    height: 4px;
+    position: absolute;
+    bottom: 5px;
+    left: 2%;
+    box-shadow: inset 0 1px 1px rgba(0,0,0,0.05), 0 -1px 0 rgba(127,127,127,0.6);
+    border-radius: 3px;
+}
+
+@keyframes notification_fadeout {
+    0% { opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; transform: translateY(0px);}
+    99% { opacity: 0; transform: translateY(-30px);}
+    100% { opacity: 0; }
+}
+
+@keyframes notification_progress_run {
+    0% { width: 0%; background: rgba(127,127,127,0.3); }
+    100% { width: 96%; background: rgba(127,127,127,1); }
+}
+
+#show_notifications:checked ~ section .notification {
+    display: block;
+    animation: notification_fadeout 5s linear forwards;
+}
+
+#show_notifications:checked ~ section .notification .notification_progress {
+    animation: notification_progress_run 4s linear forwards 0.5s;
+}
+
+#show_notifications:checked ~ section .notification:nth-child(2) {
+	animation-duration: 6s;
+	animation-delay: 0.2s;
+}
+
+#show_notifications:checked ~ section .notification:nth-child(2) .notification_progress {
+	animation-duration: 5s;
+	animation-delay: 0.7s;
+}
