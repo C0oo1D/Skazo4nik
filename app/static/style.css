@@ -2,13 +2,20 @@
 :root {
     --controls-height: 26px;
     --controls-radius: calc(var(--controls-height) / 2);
-    --transition-speed: 0.5s;
+
+    --transition-speed: 0.4s;
+    --hover-speed: 0.2s;
+    --active-speed: 0.04s;
+
+    --hover-opacity: 0.6;
+    --active-opacity: 1.0;
 
     --header-padding: 10px;
-    --header-height-add: 4px;
-    --header-elements-gap: 6px;
+    --header-height: calc(var(--controls-height) + var(--header-padding) * 2 + 1px);
 
+    --gap: 6px;
     --toggle-width: 52px;
+    --form-col-width: 250px;
 }
 
 /* Accent Analogy 4 colors scheme with AAA Normal pass: usually contrast > 7 between Light and Dark, (worst case 5.4 is usually not achievable - text must be the topmost element of big-height background) */
@@ -59,6 +66,8 @@ html {
     --colorAccentBg: linear-gradient(to bottom, var(--colorAccentLightest), var(--colorAccentLight));
     --colorDisabled: #777;
     --colorDisabledBg: linear-gradient(to bottom, hsl(0, 0%, var(--colorLightnessLightest)), hsl(0, 0%, var(--colorLightnessLight)));
+    --colorNoteUnpacked: var(--colorAHue), var(--colorSaturation), var(--colorLightnessDarkest);
+    --colorGlowUnpacked: var(--colorBHue), var(--colorSaturation), var(--colorLightnessDarkest);
     --BgImg: url('../static/images/bgl.png'), linear-gradient(to top, var(--colorALightest), var(--colorALight));
 }
 
@@ -74,38 +83,43 @@ html {
     --colorAccentBg: linear-gradient(to bottom, var(--colorAccentDark), var(--colorAccentDarkest));
     --colorDisabled: #777;
     --colorDisabledBg: linear-gradient(to bottom, hsl(0, 0%, var(--colorLightnessDark)), hsl(0, 0%, var(--colorLightnessDarkest)));
-    --BgImg: url('../static/images/bgd.png'), linear-gradient(to top, var(--colorADark), var(--colorADarkest));;
+    --colorGlowUnpacked: var(--colorBHue), var(--colorSaturation), var(--colorLightnessLightest);
+    --BgImg: url('../static/images/bgd.png'), linear-gradient(to top, var(--colorADark), var(--colorADarkest));
 }
 
-/* Themed Main elements (static) */
+/* Common themed elements borders */
+.notification, .popup, .story,
+.tag, .info,
+input, button, select, textarea, .control, .toggle::after, .warning,
+.notification_error {
+    border: 1px solid;
+    border-radius: var(--controls-radius);
+}
+
+/* Themed Main elements (notification, popup, story) */
+#page { color: var(--colorMain) }
 .notification, .popup, .story {
     background: var(--colorMainBg);
     color: var(--colorMain);
     border-color: var(--colorMain);
 }
-#page {
-    color: var(--colorMain);
-    border-color: var(--colorMain);
-}
 
-/* Themed A elements (stories) */
-#bg {
-    background: var(--BgImg);
-}
-.tag {
+/* Themed A elements (background, tags) */
+#bg { background: var(--BgImg) }  /* Uses Theme A colors for transparent sky background gradient */
+.tag, .info {
     background: var(--colorABg);
     color: var(--colorA);
     border-color: var(--colorA);
 }
 
-/* Themed B elements (controls) */
-input, button, select, option, .toggle, textarea, .control {
+/* Themed B elements + disabled (controls) */
+input, button, select, textarea, .control, .toggle::after, .warning {
     color: var(--colorB);
     border-color: var(--colorB);
     background: var(--colorBBg);
     cursor: pointer;
 }
-input[disabled], button[disabled], select[disabled], option[disabled], .toggle[disabled], textarea[disabled], .control[disabled] {
+input[disabled], button[disabled], select[disabled], textarea[disabled], .control[disabled] {
     color: var(--colorDisabled);
     border-color: var(--colorDisabled);
     background: var(--colorDisabledBg);
@@ -121,26 +135,25 @@ input[disabled], button[disabled], select[disabled], option[disabled], .toggle[d
 
 
 /* Page settings */
-body { margin: 0 }
+body, main, #header_left h1, .story h3 { margin: 0 }
 #page {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
 }
 #pages {
     display: flex;
-
     justify-content: center;
-    gap: var(--header-elements-gap);
+    gap: var(--gap);
 }
 .page_buttons {
-    flex: 1 1 0px;
-    max-width: 23px;
+    display: inline-block;
+    vertical-align: top;
+    text-decoration: none;
 }
 header, footer {
     display: flex;
     padding: var(--header-padding);
-    height: calc(var(--controls-height) + var(--header-height-add));
+    height: var(--controls-height);
     background-color: var(--colorTintedBg);
 }
 header {
@@ -149,55 +162,103 @@ header {
     border-bottom: 1px solid;
 }
 footer {
-    flex-shrink: 0;
     justify-content: center;
-    gap: var(--header-elements-gap);
+    gap: var(--gap);
     border-top: 1px solid;
+}
+footer a {
+    display: flex;
+    align-items: center;
 }
 #header_left {
     color: var(--colorMain);
     display: flex;
     align-items: center;
-    gap: var(--header-elements-gap);
+    gap: var(--gap);
 }
-#header_left h1 { margin: 0 }
 #header_right {
     display: flex;
-    flex-wrap: nowrap;
-    gap: var(--header-elements-gap);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap);
     position: relative;
-    right: calc(var(--toggle-width) + var(--header-elements-gap));
+    right: calc(var(--toggle-width) + var(--gap));
 }
 main {
     display: flex;
     flex-direction: column;
+    align-items: center;
     flex-grow: 1;
-    margin: var(--header-elements-gap);
-    gap: var(--header-elements-gap);
+    padding: var(--gap);
+    gap: var(--gap);
+    min-width: 346px;  /* Absolute min - 334px (story cards), 346px (pretty notifications) */
 }
 
+/* Move scrolling from #page to main */
+#page, main {
+    box-sizing: border-box;  /* Compensate borders and paddings if exists */
+    height: 100%             /* All elements height (except first) - 100% */
+    overflow: hidden;        /* No any overflow expected (except last) */
+}
+#page { height: 100vh }      /* First element height - 100vh */
+main { overflow: auto }      /* Last element - allow overflow */
 
 /* Common web-safe, kid-friendly font */
-* { font-family: "Comic Sans MS", "Monaco CY", cursive }
+* { font-family: "Comic Sans MS", "Comic Sans", "TSCu_Comic", "Chalkboard SE", "Comic Neue", "Monaco CY", cursive }
 
 /* Common non-selectable */
-img, .page_buttons { user-select: none }
+img, .control, info_icon { user-select: none }
+
+/* Common help elements */
+s, u { cursor: help }
+
+/* Common menu settings (Mobile/Desktop styles) */
+#header_content {
+    display: flex;
+    gap: var(--gap);
+    padding: var(--header-padding);
+    align-items: center;
+}
+#header_content form {
+    display: flex;
+    gap: var(--gap);
+}
+
 
 /* Common controls */
-input, button, select, .toggle, .toggle::after, textarea, .tag {
+input, button, select, textarea, .control, .toggle::after, .tag {
     height: var(--controls-height);
     box-sizing: border-box;
-    border: 1px solid;
-    border-radius: var(--controls-radius);
     padding: 0 8px;
+    transition: filter var(--hover-speed) ease-out;
 }
-input, textarea, #page { transition: all var(--transition-speed) ease }
+.button_img, .story { transition: filter var(--hover-speed) ease-out }
+input, textarea, .warning { cursor: unset !important }  /* Restore default cursor overridden by theme */
+textarea { height: auto !important } /* Restore default height overridden by .control */
 select:invalid, input::placeholder { color: gray }
-button { cursor: pointer }
+a { text-decoration: none }
 a[disabled] { pointer-events: none; }
 
+/* Common controls hover */
+input:hover:not([disabled]), button:hover:not([disabled]), select:hover:not([disabled]), textarea:hover:not([disabled]), .control:hover:not([disabled]), .button_img:hover:not([disabled]), .story:hover {
+    filter: drop-shadow(0 0 6px hsla(var(--colorGlowUnpacked), var(--hover-opacity)));
+}
 
-/* Toggle off state background */
+/* Common controls active (buttons, inputs) / focus (inputs) */
+button:active:not([disabled]), input[type="button"]:active:not([disabled]), input[type="submit"]:active:not([disabled]), .control:active:not([disabled]), .button_img:active:not([disabled]), .story:active,
+input:not([type="button"]):not([type="submit"]):active:not([disabled]), textarea:active:not([disabled]), select:active:not([disabled]),
+input:not([type="button"]):not([type="submit"]):focus:not([disabled]), textarea:focus:not([disabled]), select:focus:not([disabled]) {
+    filter: drop-shadow(0 0 8px hsla(var(--colorGlowUnpacked), var(--active-opacity)));
+    outline: none;
+}
+
+/* Common controls active (buttons-only) speed */
+button:active:not([disabled]), input[type="button"]:active:not([disabled]), input[type="submit"]:active:not([disabled]), .control:active:not([disabled]), .button_img:active:not([disabled]), story:active {
+    transition: filter var(--active-speed) ease-in;
+}
+
+
+/* Toggle background */
 .toggle {
     --toggle-stretch: 10px;
     --toggle-knob-margin: 1px;
@@ -211,7 +272,7 @@ a[disabled] { pointer-events: none; }
     padding: 0px;  /* Revert horizontal padding change in common controls */
 }
 
-/* Toggle knob field animations (cannot be handled by transition) */
+/* Toggle knob animations (cannot be handled by transition) */
 @keyframes toOn {
     0% { color: var(--colorB); border-color: var(--colorB); background: var(--colorBBg); }
     100% { color: var(--colorA); border-color: var(--colorA); background: var(--colorABg); }
@@ -221,7 +282,7 @@ a[disabled] { pointer-events: none; }
     100% { color: var(--colorB); border-color: var(--colorB); background: var(--colorBBg); }
 }
 
-/* Toggle off state knob */
+/* Toggle knob off */
 .toggle::after {
     display: flex;
     position: relative;
@@ -236,7 +297,7 @@ a[disabled] { pointer-events: none; }
     animation: toOn var(--transition-speed);
 }
 
-/* Toggle on state knob */
+/* Toggle knob on */
 .toggle_checkbox:checked + .toggle::after {
     left: calc(100% - var(--toggle-knob-margin));
     transform: translateX(-100%);
@@ -247,8 +308,7 @@ a[disabled] { pointer-events: none; }
 /* Toggle knob enlarging animation at click */
 .toggle:active::after { width: calc(var(--toggle-knob-size) + var(--toggle-stretch)) }
 
-
-/* Theme toggle knob content field animations (cannot be handled by transition) */
+/* Theme toggle knob content animations (cannot be handled by transition) */
 @keyframes toDark {
     0% { content: "\263C" }
     50% { color: transparent }
@@ -268,22 +328,25 @@ a[disabled] { pointer-events: none; }
     animation: toOff var(--transition-speed), toLight var(--transition-speed);
 }
 
-
 /* Theme switch visual position change with overlaying transparent submit button when js is disabled */
 #theme_switch, #theme_switch_submit {
     position: absolute;
-    top: calc(var(--header-padding) + var(--header-height-add) / 2);
+    top: var(--header-padding);
     right: var(--header-padding);
 }
 #theme_switch_submit {
-    opacity: 0;
+    border: none;
+    background: transparent;
     width: var(--toggle-width);
-    cursor: pointer;
+    transition: box-shadow var(--hover-speed) ease-out;
+}
+#theme_switch_submit:hover {
+    box-shadow: 0 0 6px hsla(var(--colorGlowUnpacked), var(--hover-opacity));
 }
 
 
 /* Fullscreen elements */
-#bg, .overlay {
+#bg, .overlay, .popup {
     top: 0;
     left: 0;
     right: 0;
@@ -297,66 +360,60 @@ a[disabled] { pointer-events: none; }
     background-color: #000A;
 }
 
-/* Overlay and modal window common */
+/* Common overlay and modal window states switching (default, activated) */
 .overlay, .popup {
     opacity: 0;
     visibility: hidden;
-    transition: all 0.3s ease-out;
+    transition:
+        opacity var(--transition-speed) ease-out,
+        visibility var(--transition-speed) ease-out;
 }
-
-/* Modal window */
-.popup {
-    position: fixed;
-    z-index: 20;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 600px;
-    padding: 15px;
-    border: 1px solid;
-    border-radius: var(--controls-radius);
-    box-shadow: 0 15px 20px rgba(0,0,0,.22), 0 20px 60px rgba(0,0,0,.3);
-}
-
-/* Overlay and modal window activated */
 .overlay:target, .overlay:target + .popup {
     opacity: 1;
     visibility: visible;
 }
 
-/* Register form structure */
-#register_form {
+/* Modal window */
+.popup {
+    position: absolute;
+    margin: auto;
+    width: fit-content;
+    height: fit-content;
+    max-width: calc(100% - var(--controls-height) * 2);
+    max-height: calc(100% - var(--controls-height) * 2);
+    overflow-y: auto;
+    z-index: 20;
+    padding: var(--header-padding);
+    box-shadow: 0 15px 20px rgba(0,0,0,.22), 0 20px 60px rgba(0,0,0,.3);
+    text-align: center;
+}
+.popup > * > * { margin: var(--gap) }  /* Form child elements (all .popup has only one form) */
+
+/* Common Register and New story forms structure */
+#register_form, #new_story_form {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 16px;
+    max-width: calc(var(--form-col-width) * 2 + var(--gap) * 4);  /* Two columns with margins */
 }
-.register_fields_col{
+
+/* Register form structure */
+.form_group {
     display: flex;
     flex-direction: column;
-    row-gap: 16px;
-    width: 48%;
+    gap: var(--gap);
+    width: var(--form-col-width);
 }
-.form_fields_type{
-    display: block;
-    text-align: center;
-}
-.form_field{
+.form_field {
     display: flex;
     flex-direction: column;
+    text-align: left;
 }
 
 /* New story form structure */
-#new_story_form {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 16px;
-}
 #new_story_form textarea {
-    width: 100%;
-    height: 146px;
     resize: none;
+    width: 100%;
 }
 
 
@@ -365,82 +422,68 @@ a[disabled] { pointer-events: none; }
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    gap: var(--header-elements-gap);
+    gap: var(--gap);
 }
 .story {
     display: flex;
     align-items: center;
     flex-direction: column;
-    width: min-content;
-    border: 1px solid;
-    border-radius: var(--controls-radius);
-    padding: var(--header-elements-gap);
-    text-decoration: none;
-    overflow: hidden;
+    width: fit-content;
+    max-width: 1024px;
+    padding: var(--gap);
 }
-
 .story img {
-    border-radius: calc(var(--controls-radius) - var(--header-elements-gap));
-    display: block;
+    border-radius: calc(var(--controls-radius) - var(--gap));
+}
+#stories .story {
+    width: min-content;
+    max-width: 100%;
+    text-decoration: none;
 }
 .thumb { width: 320px; height: 240px }
-#cover { width: 1024px }
-
-.story h3 { margin: 0px }
+#cover { width: 100% }
 .story > h3 { text-align: center }
-.story > h2 { text-align: center; margin: var(--header-elements-gap) 0}
+.story > h2 { text-align: center; margin: var(--gap) 0}
 .story p {
     text-indent: 3ch;
     text-align: justify;
-    margin: var(--header-elements-gap);
+    margin: var(--gap);
 }
 
-#tags_group{
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--header-elements-gap);
+/* Common tags structure (Mobile/Desktop styles) */
+#tags_group {
+    gap: var(--gap);
     cursor: default;
-    margin: var(--header-elements-gap);
+    margin: var(--gap);
     align-self: baseline;
     align-items: baseline;
 }
-.tags_line{
-    display: contents;
-}
-.tags_line h3 {
-    grid-column: 1;
-    text-align: right;
-}
-.tags_container {
-    grid-column: 2;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--header-elements-gap);
-    align-items: center;
-}
+.tag { max-width: 84vw; overflow: hidden; width: min-content; white-space: nowrap; text-overflow: ellipsis; }
 
 /* Notifications structure */
 #notifications_layout {
     z-index: 15;
     position: absolute;
-    top: calc(var(--controls-height) + var(--header-height-add) + var(--header-padding) * 2 + 1px + var(--header-elements-gap));
-    right: var(--header-elements-gap);
+    top: calc(var(--header-height) + var(--gap));
+    right: var(--gap);
+    margin-left: var(--gap);
+    display: flex;
+    flex-direction: column;
+    width: fit-content;
+    align-self: right;
+    gap: var(--gap);
     pointer-events: none;
 }
-
 .notification {
-    width: 400px;
-    margin: 0 auto var(--header-padding) auto;
+    min-width: 312px;  /* Best for minimal site width */
+    max-width: 600px;
     padding: var(--header-padding);
     text-align: left;
-    border: 1px solid;
-    border-radius: var(--controls-radius);
     box-shadow: 0 1px 1px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.6);
     opacity: 0;
     cursor: default;
     display: none;
 }
-
 .notification_progress {
     width: 0;
     height: 4px;
@@ -450,7 +493,6 @@ a[disabled] { pointer-events: none; }
     box-shadow: inset 0 1px 1px rgba(0,0,0,0.05), 0 -1px 0 rgba(127,127,127,0.6);
     border-radius: 3px;
 }
-
 @keyframes notification_fadeout {
     0% { opacity: 0; }
     10% { opacity: 1; }
@@ -458,27 +500,116 @@ a[disabled] { pointer-events: none; }
     99% { opacity: 0; transform: translateY(-30px);}
     100% { opacity: 0; }
 }
-
 @keyframes notification_progress_run {
     0% { width: 0%; background: rgba(127,127,127,0.3); }
     100% { width: 96%; background: rgba(127,127,127,1); }
 }
-
 #show_notifications:checked ~ section .notification {
     display: block;
     animation: notification_fadeout 5s linear forwards;
 }
-
 #show_notifications:checked ~ section .notification .notification_progress {
     animation: notification_progress_run 4s linear forwards 0.5s;
 }
-
 #show_notifications:checked ~ section .notification:nth-child(2) {
 	animation-duration: 6s;
 	animation-delay: 0.2s;
 }
-
 #show_notifications:checked ~ section .notification:nth-child(2) .notification_progress {
 	animation-duration: 5s;
 	animation-delay: 0.7s;
+}
+
+
+/* Notes structure */
+.info, .warning {
+    display: flex;
+    text-align: justify;
+    padding: var(--gap);
+    gap: var(--gap);
+}
+.info:before, .warning:before {
+    display: flex;
+    align-items: center;
+    font-size: 32px;
+    line-height: 150%;  /* Vertical centering fix (not work with Comic Sans MS) and minimal height set */
+}
+.info:before { content: 'ⓘ' }
+.warning:before { content: '⚠' }
+
+
+/* Mobile-only styles */
+@media (max-width: 900px) {
+
+    /* Show menu button, show/hide external content in-column */
+    #header_menu { display: flex }
+    #header_content {
+        z-index: 1;
+        position: absolute;
+        width: 200px;
+        top: calc(var(--controls-height) + var(--header-padding) + 1px + var(--gap)); /* relative to header */
+        right: 0;
+        flex-direction: column;
+        transition: all var(--transition-speed) ease;
+
+        /* Add themed style for external elements holder */
+        background: var(--colorMainBg);
+        color: var(--colorMain);
+        border: 1px solid var(--colorMain);
+        border-radius: var(--controls-radius);
+
+        /* Hide content */
+        opacity: 0;
+        transform: translateY(-20px);
+        pointer-events: none;
+    }
+    #header_menu_toggle:checked ~ #header_content {
+        /* Show content */
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+    }
+    #header_content form { flex-direction: column }
+    #header_content form, #header_content form input, #header_content button { width: 100% }
+
+    /* Tags as inline wrapping flex */
+    #tags_group {
+        display: flex;
+        flex-wrap: wrap;
+    }
+    .tags_container { display: contents }
+    .tags_line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--gap);
+    }
+}
+
+/* Desktop-only styles */
+@media (min-width: 901px) {
+
+    /* Hide menu button, permanent show internal content in-row */
+    #header_menu { display: none }
+    #header_content {
+        width: auto;
+        flex-direction: row;
+        padding: 0;
+        opacity: 1;
+        pointer-events: auto;
+    }
+    #header_content form { flex-direction: row }
+
+    /* Tags as grid with first right-aligned column */
+    #tags_group {
+        display: grid;
+        grid-template-columns: auto 1fr;
+    }
+    .tags_container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--gap);
+        align-items: center;
+    }
+    .tags_line { display: contents }
+    .tags_line h3 { text-align: right }
 }

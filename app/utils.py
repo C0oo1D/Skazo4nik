@@ -1,4 +1,3 @@
-from os import getenv
 from ast import literal_eval
 from copy import deepcopy
 from math import prod
@@ -12,17 +11,17 @@ from contextlib import asynccontextmanager, AsyncExitStack
 from collections.abc import Callable, MutableSequence, MutableSet, MutableMapping
 
 from argon2 import PasswordHasher
-from dotenv import load_dotenv, set_key
+from dotenv.main import DotEnv, set_key
 from fastapi import FastAPI
 from pydantic import BaseModel, BeforeValidator
 from pydantic_core import PydanticUndefined
 
 
-__all__ = ('app_dir_name', 'get_utc_now', 'get_utc_day', 'multiple_lifespan', 'settings')
+__all__ = ('app_dir_path', 'get_utc_now', 'get_utc_day', 'multiple_lifespan', 'settings')
 logger = getLogger(__name__)
 
 
-app_dir_name = __name__.split('.', maxsplit=1)[0]  # include_routers(), logger, neuralnet
+app_dir_path = Path(__file__).parent.resolve()  # Settings, include_routers()
 get_utc_now = partial(datetime.now, tz=UTC)  # sqlalchemy.func.utcnow() fails in asyncpg
 
 
@@ -64,16 +63,33 @@ def multiple_lifespan(*lifespans: Callable[[FastAPI], Awaitable | AsyncContextMa
                 yield
 
                 tg._abort()  # noqa didn't find any better solution to abort all running task group
-
+        logger.info('App multiple lifespan is finished!\n\n\n')
     return lifespan_acm
 
 
-def _prepare_path(data: str) -> Path:
-    (path := Path(f'{app_dir_name}/{data}')).mkdir(exist_ok=True)
+_prepared_paths = {}
+
+
+def _prepare_path(path_str: str, field: str = None) -> Path:
+    if '{' in path_str:
+        path_str = path_str.format(**_prepared_paths)
+
+    if not (path := Path(path_str)).is_absolute():
+        path = app_dir_path / path
+
+    path.mkdir(exist_ok=True)
+
+    if field is not None:
+        _prepared_paths[field] = str(path)
+
     return path
 
 
 PathAn = Annotated[Path, BeforeValidator(_prepare_path)]
+
+
+def path_field_an(field) -> type[PathAn]:
+    return Annotated[Path, BeforeValidator(partial(_prepare_path, field=field))]
 
 
 class Settings(BaseModel):
@@ -119,26 +135,33 @@ class Settings(BaseModel):
         'completion_args': {'top_p': 0.95},
     }
     IS_DEBUG: bool = False
+    HOST_HEADER: str = ''
     LOGS_DIR: PathAn = 'logs'
-    COVERS_DIR: PathAn = 'static/images/covers'
-    THUMBS_DIR: PathAn = 'static/images/thumbs'
+    STATIC_DIR: path_field_an('STATIC_DIR') = 'static'
+    COVERS_DIR: PathAn = '{STATIC_DIR}/images/covers'
+    THUMBS_DIR: PathAn = '{STATIC_DIR}/images/thumbs'
 
     def __init__(self):
-        def get_env(key, field):
-            if (data := getenv(key)) is not None:
-                if field.annotation in (str, Path):
-                    return data
-                try:
-                    return literal_eval(data)
-                except ValueError:
-                    if field.annotation in (int, float):
-                        return prod(map(literal_eval, data.split('*')))
-                    raise
-            return None if (data := field.get_default()) is PydanticUndefined else data
+        def check_env(value, field):
+            if value is None:
+                return None if (value := field.get_default()) is PydanticUndefined else value
+            if field.annotation in (str, Path):
+                return value
+            try:
+                return literal_eval(value)
+            except ValueError:
+                if field.annotation in (int, float):
+                    return prod(map(literal_eval, value.split('*')))
+                raise
 
         cls = type(self)
-        load_dotenv()
-        super().__init__(**{k: get_env(k, v) for k, v in cls.__pydantic_fields__.items()})
+        dotenv = DotEnv(dotenv_path := app_dir_path.parent / '.env')
+        if not (data := dotenv.dict()):
+            raise EnvironmentError(f'No values at "{str(dotenv_path)}"')
+        if wrong_keys := set(data) - set(fields := cls.__pydantic_fields__):
+            raise EnvironmentError(f'Wrong keys provided: {", ".join(wrong_keys)}')
+        dotenv_getter = data.get
+        super().__init__(**{k: check_env(dotenv_getter(k), v) for k, v in fields.items()})
 
         # Check SESSION_CACHE_EXPIRE_MINUTES
         if self.SESSION_CACHE_EXPIRE_MINUTES >= self.SESSION_EXPIRE_MINUTES:
@@ -167,11 +190,14 @@ class Settings(BaseModel):
         cls.__getattribute__ = __getattribute__
         cls.__setattr__ = __setattr__
 
+        # Prepare .env setter method
+        cls._dotenv_setter = partial(set_key, str(dotenv_path), quote_mode='never')
+
     def _set_key(self, key: str, value):
         if key not in self.__pydantic_fields__:
             logger.error(msg := f'{key=!r} is not exists in {self!r}')
             raise RuntimeError(msg)
-        set_key('.env', key, value, quote_mode='never')
+        self._dotenv_setter(key, value)
         super().__setattr__(key, value)
 
     @property

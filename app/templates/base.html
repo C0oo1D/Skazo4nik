@@ -10,8 +10,12 @@
     <link rel="apple-touch-icon" href="/static/images/favicons/180.png" sizes="180×180">
     <link rel="manifest" href="/static/manifest.webmanifest"> <!-- 192x192, 512x512 -->
 
-    <link rel="stylesheet" href="/static/style.css" blocking="render" crossorigin/>
-    <link rel="stylesheet" href="/static/style.css">
+    <!--  Remove visual artifacts at external css load  -->
+    <style>
+        #header_content { display: none }
+        .overlay, .popup { opacity: 0; visibility: hidden }
+    </style>
+    <link rel="stylesheet" href="/static/style.css"/>
     <title>{% block page_title %}Сказочник{% endblock %}</title>
 </head>
 
@@ -27,33 +31,37 @@ theme_switch_form.reload.removeAttribute('checked')</script>
 
 <!-- Theme switch with covering submit button if scripts disabled, else without covering -->
 <input id="theme_switch_checkbox" form="theme_switch_form" name="state" class="toggle_checkbox" type="checkbox" onChange="this.form.submit()" hidden{% if dark_theme %} checked{% endif %} />
-<label id="theme_switch" for="theme_switch_checkbox" class="themed toggle theme_toggle" title="Переключить тему в текущей сессии"></label>
-<noscript><input id="theme_switch_submit" form="theme_switch_form" type="submit" value="" title="Переключить тему в текущей сессии"></noscript>
+<label id="theme_switch" for="theme_switch_checkbox" class="themed control toggle theme_toggle" title="Переключить тему в текущей сессии"></label>
+<noscript><input id="theme_switch_submit" form="theme_switch_form" class="themed control" type="submit" value="" title="Переключить тему в текущей сессии"></noscript>
 
 <!-- Page -->
 <div id="page" class="themed">
 
     <!-- Header -->
     <header>
-        <a id="header_left" href="/" title="На главную">
+        <a id="header_left" class="button_img" href="/" title="На главную">
             <img src="/static/images/favicons/icon.svg" width="30" height="50" alt=""/>
             <h1>Сказочник</h1>
         </a>
         <div id="header_right">
-            {% if user %}<span>{{ user.username }}</span>
-            <form action="#new_story">
-                <button type="submit" title="Доступно новых сказок: {{ stories_left }} (обновляется раз в сутки){% if error %}. {{ error.msg }} {% endif %}"{% if not stories_left or error %} disabled{% endif %}>Добавить сказку ({{ stories_left }})</button>
-            </form>
-            <form action="/logout" method="post">
-                <button type="submit">Выйти</button>
-            </form>{% else %}<form action="/login" method="post">
-                <input type="text" name="username" placeholder="Логин" pattern="^[A-Za-z]\w+$" required minlength="4" maxlength="30">
-                <input type="password" name="password" placeholder="Пароль" required minlength="4">
-                <button type="submit">Войти</button>
-            </form>
-            <form action="#register">
-                <button id="register_button" type="submit">Зарегистрироваться</button>
-            </form>{% endif %}
+            <input type="checkbox" id="header_menu_toggle" hidden>
+            <div id="header_content">
+                {% if user %}<span>{{ user.username }}</span>
+                <form action="#new_story">
+                    <button type="submit" title="Доступно новых сказок: {{ stories_left }} (обновляется раз в сутки){% if error %}. {{ error.msg }} {% endif %}"{% if not stories_left or error %} disabled{% endif %}>Добавить сказку ({{ stories_left }})</button>
+                </form>
+                <form action="/logout" method="post">
+                    <button type="submit">Выйти</button>
+                </form>{% else %}<form action="/login" method="post">
+                    <input type="text" name="username" placeholder="Логин" pattern="^[A-Za-z]\w+$" required minlength="4" maxlength="30">
+                    <input type="password" name="password" placeholder="Пароль" required minlength="4">
+                    <button type="submit">Войти</button>
+                </form>
+                <form action="#register">
+                    <button id="register_button" type="submit">Зарегистрироваться</button>
+                </form>{% endif %}
+            </div>
+            <label id="header_menu" class="control" for="header_menu_toggle">☰</label>
         </div><!-- #header_right -->
     </header>
 
@@ -80,8 +88,10 @@ theme_switch_form.reload.removeAttribute('checked')</script>
     <div class="popup">
         <form id="new_story_form" action="/stories" method="post">
             <label>Расскажи подробнее о чём хочешь сказку</label>
-            <textarea name="prompt" class="control" required minlength="30" maxlength="300" placeholder="От 30 до 300 символов"{% if not stories_left %} disabled{% endif %}></textarea>
-            <button type="submit"{% if stories_left and not error %} onclick="this.textContent='Придумываю...'"{% else %}{% if error %} title="{{ error.msg }}"{% endif %} disabled{% endif %}>Придумать сказку</button>
+            <textarea name="prompt" class="control" required rows="6" minlength="30" maxlength="300" placeholder="От 30 до 300 символов"{% if not stories_left %} disabled{% endif %}></textarea>
+            <div class="info">Пожалуйста, дождитесь обновления страницы после отправки запроса - сказка сама откроется. Если произойдёт ошибка - вернётся на главную страницу с уведомлением.</div>
+            <noscript><div class="warning">Так как javascript отключен - нет возможности указать, что запрос был отправлен. На данный момент, единственный способ убедиться в этом - страница начала обновляться...</div></noscript>
+            <div style="width: 100%"><button type="submit"{% if stories_left and not error %} onclick="if(this.form.checkValidity()){this.textContent='Придумываю...'; this.disabled=true; this.form.submit();}"{% else %}{% if error %} title="{{ error.msg }}"{% endif %} disabled{% endif %}>Придумать сказку</button></div>
         </form>
     </div><!-- .popup -->
 
@@ -89,12 +99,12 @@ theme_switch_form.reload.removeAttribute('checked')</script>
     <a href="#main" class="overlay" id="register"></a>
     <div class="popup">
         <form id="register_form" action="/register" method="post">
-            <div class="register_fields_col">
-                <label class="form_fields_type">Обязательно</label>
+            <div class="form_group">
+                Обязательно
                 <div class="form_field">
                     <label for="username">Логин:</label>
                     <input class="control" type="text" id="username" name="username" required minlength="4" maxlength="30" pattern="^[A-Za-z]\w+$" title="От 4 латинских букв и цифр" placeholder="От 4 латинских букв и цифр">
-                    <small>Не виден другим, если указано прозвище</small>
+                    <small><s title="На данный момент не виден другим т.к. взаимодействие между пользователями не реализовано...">Виден другим, если нет прозвища</s></small>
                 </div>
                 <div class="form_field">
                     <label for="password">Пароль:</label>
@@ -113,52 +123,52 @@ theme_switch_form.reload.removeAttribute('checked')</script>
                         <option value="true">Мужской (мальчик)</option>
                         <option value="false">Женский (девочка)</option>
                     </select>
-                    <small>Нужен для системы рекомендаций</small>
+                    <small><s title="На данный момент не реализовано...">Для системы рекомендаций</s></small>
                 </div>
                 <div class="form_field">
                     <label for="age">Возраст:</label>
                     <input class="control" type="text" inputmode="numeric" id="age" name="age" required min="1" max="999" title="Только цифры" placeholder="Только цифры">
-                    <small>Нужен для системы рекомендаций</small>
+                    <small><s title="На данный момент не реализовано...">Для системы рекомендаций</s></small>
                 </div>
             </div>
 
-            <div class="register_fields_col">
-                <label class="form_fields_type">Необязательно</label>
+            <div class="form_group">
+                Необязательно
                 <div class="form_field">
                     <label for="nickname">Прозвище:</label>
                     <input class="control" type="text" id="nickname" name="nickname" minlength="3" maxlength="30" title="От 3 символов" placeholder="От 3 символов">
-                    <small>Видно другим</small>
+                    <small><s title="На данный момент не виден другим т.к. взаимодействие между пользователями не реализовано...">Видно другим</s></small>
                 </div>
                 <div class="form_field">
                     <label for="contact">Email, или Telegram:</label>
-                    <input class="control" type="text" id="contact" name="contact" minlength="5" maxlength="50" pattern="^([^.@]+)(\.[^.@]+)*@([^.@]+\.)+([^.@]+)$|^@[\w]+$" placeholder="От 5 латинских букв, цифр, и символы ._@" title="От 5 латинских букв, цифр, и символы ._@">
-                    <small>Для восстановления пароля</small>
+                    <input class="control" type="text" id="contact" name="contact" minlength="5" maxlength="50" pattern="^([^.@]+)(\.[^.@]+)*@([^.@]+\.)+([^.@]+)$|^@[\w]+$" placeholder="От 5 латинских букв, цифр, и ._@" title="От 5 латинских букв, цифр, и ._@">
+                    <small><s title="На данный момент не реализовано...">Для сброса пароля</s></small>
                 </div>
                 <div class="form_field">
                     <label for="dark_theme">Тема по умолчанию:</label>
                     <input id="dark_theme_checkbox" form="theme_switch_form" name="dark_theme" class="toggle_checkbox" type="checkbox" style="display: none"/>
-                    <label id="dark_theme" for="dark_theme_checkbox" class="toggle theme_toggle" ></label>
+                    <label id="dark_theme" for="dark_theme_checkbox" class="control toggle theme_toggle" ></label>
                     <small>Применяется сразу после входа</small>
                 </div>
             </div>
 
-            <button type="submit">Зарегистрироваться</button>
+            <div style="width: 100%"><button type="submit">Зарегистрироваться</button></div>
         </form>
     </div><!-- .popup -->{% endif %}
 
     <!-- Footer -->
     <footer>
         <a href="https://noscript.net/" title="Сайт адаптирован для работы с включённым NoScript">
-            <img src="/static/images/icons/NoScript.svg" width="32" height="32" />
+            <img class="button_img" src="/static/images/icons/NoScript.svg" width="32" height="32" />
         </a>
         <a href="https://github.com/C0oo1D/skazo4nik/" title="Сайт имеет открытый исходный код">
-            <img src="/static/images/icons/GitHub.svg" width="32" height="32" />
+            <img class="button_img" src="/static/images/icons/GitHub.svg" width="32" height="32" />
         </a>
         <a href="https://mistral.ai/" title="Сайт использует нейросеть Mistral">
-            <img src="/static/images/icons/Mistral.svg" width="32" height="32" />
+            <img class="button_img" src="/static/images/icons/Mistral.svg" width="32" height="32" />
         </a>
         <a href="https://t.me/C0oo1D/" title="Связь с администратором">
-            <img src="/static/images/icons/Telegram.svg" width="32" height="32" />
+            <img class="button_img" src="/static/images/icons/Telegram.svg" width="32" height="32" />
         </a>
     </footer>
 </div><!-- #page -->

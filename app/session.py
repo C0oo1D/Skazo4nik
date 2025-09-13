@@ -28,6 +28,7 @@ class Cache[K, V]:
     _cache_cleaner_before_funcs: tuple[_CacheCleanerFunc, ...]
     _cache_cleaner_after_funcs: tuple[_CacheCleanerFunc, ...]
     _cache_access_methods: tuple  # temporary method that exists only when cache is not inited
+    _cache_cleaner_min_interval: int = 60
 
     def __new__(cls, *args, **kwargs):
         """Set class-level cache dicts at the first new class instance and prepare for init"""
@@ -157,6 +158,10 @@ class Cache[K, V]:
             except Exception as exc:
                 logger.exception(f'{_task} exception occurred: {exc!r}')
 
+            # Add minimal interval for next check
+            if next_check < (min_interval := cls._cache_cleaner_min_interval):
+                next_check = min_interval
+
             logger.debug(f'{_task} sleep for {next_check}s')
             await sleep(next_check)
 
@@ -182,8 +187,8 @@ class UserAgent(Cache[Self, dict], str):
         while left := left.strip():
             item, *left = left.split(maxsplit=1)
             left = left[0] if left else ''
-            key, value = item.strip().split('/', maxsplit=1)
-            items[key] = value
+            key, *value = item.strip().split('/', maxsplit=1)
+            items[key] = value[0] if value else ''
             if left.startswith('('):
                 if (end := left.find(')')) < 0:
                     logger.warning(f'Parsing terminated - comment is not closed: {self!r}')
@@ -192,7 +197,7 @@ class UserAgent(Cache[Self, dict], str):
                     item = item.strip()
                     for sep in '/: ':
                         if item.count(sep) == 1:
-                            key, value = item.strip().split(sep)
+                            key, value = item.strip().split(sep, maxsplit=1)
                             items[key] = value
                             break
                     else:

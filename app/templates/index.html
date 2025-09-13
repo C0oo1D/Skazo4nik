@@ -6,5 +6,5 @@
             </a>{% endfor %}
         </div><!-- #stories -->
         <div id="pages">
-            {% for page in pages %}<a class="control story page_buttons" href="{{ page.href }}"{% if page.disabled %} disabled{% endif %}>{{ page.data }}</a>{% endfor %}
+            {% for page in pages %}<a class="control page_buttons" href="{{ page.href }}"{% if page.disabled %} disabled{% endif %}>{{ page.data }}</a>{% endfor %}
         </div><!-- #pages -->{% endblock %}

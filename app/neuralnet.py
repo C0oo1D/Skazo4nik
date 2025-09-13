@@ -13,7 +13,7 @@ from collections import defaultdict
 
 from httpx import ConnectError, ReadTimeout
 from fastapi import HTTPException, status
-from mistralai import Mistral, MessageOutputEntry, TextChunk, ToolFileChunk
+from mistralai import Mistral, MessageOutputEntry, TextChunk, ToolFileChunk, HTTPValidationError
 
 from app.crud import get_stories
 from app.utils import settings, get_utc_day, get_utc_now
@@ -141,8 +141,15 @@ class NeuralNet:
                     return await wrapping_class_method(cls, *args, **kwargs)
 
                 # Try again
-                except ConnectError:
-                    wait_min, msg = 0, 'Cannot connect to Mistral AI, '
+                except (ConnectError, HTTPValidationError) as exc:
+                    wait_min = 0
+                    match exc:  # noqa pycharm linter bug
+                        case ConnectError():
+                            msg = 'Cannot connect to Mistral AI, '
+                        case HTTPValidationError():
+                            msg = f'Cannot validate Mistral AI answer ({exc.data}), '
+                        case _:
+                            msg = f'Unexplained error ({exc!r}), '
                     if error.INIT.is_set:
                         wait_min = settings.NEURALNET_INIT_RETRY_MINUTES
                         msg += f'retry after {wait_min} minute(s)'
@@ -279,7 +286,7 @@ class NeuralNet:
     async def _clear_user_limits(cls):
         """Clear yesterday user limits (starts at 2:00-12:00 in local time for our regions)"""
         while True:
-            sec = (get_utc_day(days=1) - get_utc_now()).seconds
+            sec = (get_utc_day(days=1) - get_utc_now()).seconds + 1
             logger.debug(f'Clear user limits sleep for {sec}s')
             await sleep(sec)
 

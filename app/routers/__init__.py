@@ -3,8 +3,7 @@ from uuid import UUID
 from types import ModuleType
 from base64 import b64encode, b64decode
 from typing import Iterable, Annotated, Any, overload, Literal, NamedTuple
-from logging import getLogger
-from pathlib import Path
+from logging import getLogger, DEBUG
 from functools import partial
 from importlib import import_module
 from collections.abc import Callable
@@ -22,7 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.crud import create_story, authenticate_user, get_story
-from app.utils import settings, app_dir_name
+from app.utils import settings, app_dir_path
 from app.schemas import Story, User
 from app.session import Session, SessionItem
 from app.database import DBAnDep
@@ -104,6 +103,23 @@ def redirect_back(request: Request, default: str = '/', *, log_default: bool = T
     return redirect(request, referrer or default, messages)
 
 
+if _host_key := settings.HOST_HEADER:
+    def _get_host(request):
+        if host := request.headers.get(_host_key):
+            return host
+        logger.warning(f'Cannot find host by {_host_key!r} key in {request.headers=}')
+        return request.client.host
+else:
+    def _get_host(request):
+        return request.client.host
+
+
+def _get_info(request: Request, exception: Exception | None = None) -> str:
+    """Get request information"""
+    return (f'{request.method} {request.url} from {_get_host(request)} - {request.headers}'
+            + (f'\n\t {exception!r}' if exception else ''))
+
+
 class HTMLRoute(APIRoute):
     def get_route_handler(self) -> Callable:
         """Wrap http exception in cookies and redirect to the previous page for handling it"""
@@ -113,7 +129,7 @@ class HTMLRoute(APIRoute):
             try:
                 return await original_route_handler(request)
             except HTTPException as exc:
-                logger.error(exc)
+                logger.warning(_get_info(request, exc))
                 return redirect_back(request, messages=[exc])
 
         return custom_route_handler
@@ -367,7 +383,6 @@ def make_http_exception_handler(api_prefix: str):
             return JSONResponse({'detail': exc.detail}, exc.status_code)
 
         # Redirect back (or to main page) if it is not api route
-        logger.info(repr(exc))
         if exc.status_code == 404:
             exc = HTTPException(404, f'Страница по адресу {path!r} не найдена', exc.headers)
         return redirect_back(request, messages=[exc])
@@ -381,7 +396,7 @@ def add_favicon_handler(root: FastAPI | APIRouter | HTMLRouter, enabled: bool):
         @root.get("/favicon.ico", include_in_schema=False)
         async def favicon():
             if enabled:
-                return FileResponse(f'{app_dir_name}/static/images/favicons/favicon.ico')
+                return FileResponse(settings.STATIC_DIR / 'images/favicons/favicon.ico')
             return Response(status_code=status.HTTP_204_NO_CONTENT)
     except Exception as exc:
         logger.exception(f'Cannot add favicon route to the {root}: {exc!r}')
@@ -399,7 +414,7 @@ def include_routers(app: FastAPI, routers_dir_name: str = 'routers',
     Add modified docs to handle cookies in logout route by logout button under Authorize button
     TODO: Add ordering"""
     included, html_root = {}, False
-    base = f'{app_dir_name}.{routers_dir_name}.'
+    base = f'{app_dir_path.name}.{routers_dir_name}.'
     include_router = app.include_router  # noqa pycharm linter / SQLAlchemy type hinting bug?
     favicon_handler_added = False
 
@@ -408,8 +423,15 @@ def include_routers(app: FastAPI, routers_dir_name: str = 'routers',
 
     errors: list[Exception] = []
 
+    # Add logging middleware for all routes when debug is enabled
+    if settings.IS_DEBUG:
+        @app.middleware("http")
+        async def log_request_info(request: Request, call_next):
+            logger.info(_get_info(request))
+            return await call_next(request)
+
     # Include only not internal python modules, all must have an initialized router
-    for file in Path(f'{app_dir_name}/{routers_dir_name}').iterdir():
+    for file in (app_dir_path / routers_dir_name).iterdir():
         name, *left = file.name.rsplit('.py', maxsplit=1)
         if not left or left[0] or name.startswith('_'):
             continue
@@ -490,7 +512,7 @@ def include_routers(app: FastAPI, routers_dir_name: str = 'routers',
     try:
         response = get_swagger_ui_html(openapi_url="/openapi.json", title="FastAPI - Swagger UI")
         html_page = response.body.decode()
-        js_with_placeholder = open(f'{app_dir_name}/swagger_ui_logout_handler.js').read()
+        js_with_placeholder = (app_dir_path / 'swagger_ui_logout_handler.js').read_text()
         js = js_with_placeholder.replace('__LOGOUT_ROUTE__', api_logout_path, 1)  # noqa pycharm linter bug
         docs = HTMLResponse(html_page.replace("</body>", f"\n<script>\n{js}\n</script>\n</body>"))
 

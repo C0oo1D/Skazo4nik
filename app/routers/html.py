@@ -66,7 +66,7 @@ def _add_pages(start, end, page):
 async def main_page(request: Request, db: DBAnDep, session: html.SessionAnDep, page: int = 1):
     """TODO: rewrite get_stories to user-relevant trough recommendations"""
     # Access only exists pages
-    if not 1 <= page <= (total := ceil(await get_count(db, StoryDB) / _page_size)):
+    if (total := ceil(await get_count(db, StoryDB) / _page_size)) and not 1 <= page <= total:
         return redirect_back(request, messages=[HTTPException(status.HTTP_404_NOT_FOUND,
                                                               f'Страницы {page} не существует')])
 

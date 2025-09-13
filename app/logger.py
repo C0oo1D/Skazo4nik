@@ -128,30 +128,34 @@ def _rotate_logs(root=None, fmt=None) -> bool:
             return False
 
         # Remove old file handler
-        logger.debug(f'Log files rotator removing {file_handler=}')
+        logger.debug(f'Log files rotator removing file "{file_handler.baseFilename}"')
         root.removeHandler(file_handler)
         _Handlers.file = None
 
     # Add new file handler
     file_handler = logging.FileHandler(_logs_dir / (today + '.log'), encoding='utf-8', delay=True)
     file_handler.setFormatter(fmt or _Handlers.fmt)
+    file_handler.setLevel(root.level)
     root.addHandler(file_handler)
     _Handlers.file = file_handler
-    logger.debug(f'Log files rotator added {file_handler=}')
+    logger.debug(f'Log files rotator added file "{file_handler.baseFilename}"')
     return True
 
 
 def _delete_old_logs(log_file_lifetime):
     """Custom old logs cleaner, skip renamed logs"""
     min_log_file_date = date.today() - log_file_lifetime
-    for file in sorted(_logs_dir.glob('*.log')):
+    logger.debug('\n\t'.join((f'Current log files (min {min_log_file_date.strftime("%Y-%m-%d")}):',
+                              *map(str, files := sorted(_logs_dir.glob('*.log'))))))
+    for file in files:
         try:
             if date.fromisoformat(file.stem) >= min_log_file_date:
                 break
-        except ValueError:
+            file.unlink()
+            logger.info(f'Log files rotator deleted "{file}"')
+        except ValueError as exc:
+            logger.debug(f'Log files rotator skipped "{file}": {exc}')
             continue
-        logger.debug(f'Log files rotator deleting {file=} ({min_log_file_date=})')
-        file.unlink()
 
 
 class AnsiColor(IntEnum):

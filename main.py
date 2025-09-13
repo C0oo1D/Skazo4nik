@@ -18,7 +18,8 @@ lifespan = multiple_lifespan(
     NeuralNet.init,
 )
 include_routers(app := FastAPI(**settings.FASTAPI_KW, docs_url=None, lifespan=lifespan))
-app.mount('/static', StaticFiles(directory='app/static'), name='static')
+app.mount('/static', StaticFiles(directory=settings.STATIC_DIR), name='static')
+logging.info('App is loaded')
 
 
 if __name__ == '__main__':
