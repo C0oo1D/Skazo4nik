@@ -3,7 +3,7 @@ from uuid import UUID
 from types import ModuleType
 from base64 import b64encode, b64decode
 from typing import Iterable, Annotated, Any, overload, Literal, NamedTuple
-from logging import getLogger, DEBUG
+from logging import getLogger
 from functools import partial
 from importlib import import_module
 from collections.abc import Callable
@@ -13,15 +13,16 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.openapi.models import OAuthFlows, OAuthFlowPassword
 from fastapi.routing import APIRoute
 from fastapi.security import OAuth2, OAuth2PasswordRequestForm
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, FileResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
 from fastapi.templating import Jinja2Templates
+from fastapi.exception_handlers import http_exception_handler
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.crud import create_story, authenticate_user, get_story
-from app.utils import settings, app_dir_path
+from app.utils import settings, app_dir_path, format_exc_inline
 from app.schemas import Story, User
 from app.session import Session, SessionItem
 from app.database import DBAnDep
@@ -376,20 +377,6 @@ api = RouteHandler('')  # empty url will be filled at include_routers()
 html = RouteHandler()
 
 
-def make_http_exception_handler(api_prefix: str):
-    def http_exception_handler(request: Request, exc: HTTPException):
-        # Emulate default Starlette HTTPException handler for api (cannot reuse, some async reason)
-        if (path := request.url.path)[1:].startswith(api_prefix):
-            return JSONResponse({'detail': exc.detail}, exc.status_code)
-
-        # Redirect back (or to main page) if it is not api route
-        if exc.status_code == 404:
-            exc = HTTPException(404, f'Страница по адресу {path!r} не найдена', exc.headers)
-        return redirect_back(request, messages=[exc])
-
-    return http_exception_handler
-
-
 def add_favicon_handler(root: FastAPI | APIRouter | HTMLRouter, enabled: bool):
     """Add favicon to root path (root router or app)"""
     try:
@@ -495,9 +482,25 @@ def include_routers(app: FastAPI, routers_dir_name: str = 'routers',
     if not favicon_handler_added:
         add_favicon_handler(app, enabled=favicon_handler)
 
-    # Add exception handler for HTMLRouter if it is root!
+    # Add universal exception handler only if HTMLRouter is root!
     if html_root:
-        app.add_exception_handler(StarletteHTTPException, make_http_exception_handler(api_prefix))  # noqa RedirectResponse(Response).. Pycharm linter bug?
+        @app.exception_handler(Exception)
+        async def exception_handler(request: Request, exc_: Exception):
+            url = request.scope.get('path') or str(request.url)
+            logger.error(f'Exception at {request.method} {url!r}: {format_exc_inline(exc_)}')
+
+            # Prepare HTTPException error, if something unexpected occurred
+            if not issubclass(type(exc_), StarletteHTTPException):
+                exc_ = HTTPException(500, 'Произошла внутренняя ошибка')
+
+            # Default Starlette HTTPException handler for api route
+            if (url := request.url.path)[1:].startswith(api_prefix):
+                return await http_exception_handler(request, exc_)
+
+            # Redirect back (or to main page) with error notification
+            if exc_.status_code == 404:
+                exc_.detail = f'Страница по адресу {url!r} не найдена'
+            return redirect_back(request, messages=[exc_])
 
     # Check that dynamic api login and logout paths are filled
     if not all(api_auth.values()):

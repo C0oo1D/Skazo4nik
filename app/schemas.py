@@ -1,7 +1,7 @@
 from typing import Annotated, Self
 from collections import defaultdict
 
-from pydantic import BaseModel as BaseSchema, ConfigDict, Field, AfterValidator
+from pydantic import BaseModel as BaseSchema, ConfigDict, Field, AfterValidator, field_validator
 
 from app.utils import settings
 from app.models import StoryDB
@@ -18,6 +18,11 @@ class RegistrationForm(BaseSchema):
     dark_theme: bool = False
     hashed_password: Annotated[str, Field(validation_alias='password'),
                                AfterValidator(settings.password_hasher.hash)]
+
+    @field_validator('nickname', 'contact', mode='before')  # noqa pycharm linter bug
+    @classmethod
+    def capitalize(cls, value: str) -> str:
+        return value if value else None
 
 
 # ORM schemas

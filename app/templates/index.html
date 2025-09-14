@@ -7,4 +7,5 @@
         </div><!-- #stories -->
         <div id="pages">
             {% for page in pages %}<a class="control page_buttons" href="{{ page.href }}"{% if page.disabled %} disabled{% endif %}>{{ page.data }}</a>{% endfor %}
-        </div><!-- #pages -->{% endblock %}
+        </div><!-- #pages -->{% if not user %}
+        <div class="info">Всем привет! Меня зовут Сказочник, и я пишу сказки на заказ! Правда они небольшие (я очень ленивый, да 🤭) и нужно войти.. но читать могут все 😊</div>{% endif %}{% endblock %}

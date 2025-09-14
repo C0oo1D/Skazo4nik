@@ -204,7 +204,11 @@ main {
 main { overflow: auto }      /* Last element - allow overflow */
 
 /* Common web-safe, kid-friendly font */
-* { font-family: "Comic Sans MS", "Comic Sans", "TSCu_Comic", "Chalkboard SE", "Comic Neue", "Monaco CY", cursive }
+@font-face {
+    font-family: 'Comic Sans MS';
+    src: url("Comic Sans MS.ttf");
+}
+* { font-family: "Comic Sans MS", cursive }
 
 /* Common non-selectable */
 img, .control, info_icon { user-select: none }
@@ -524,6 +528,8 @@ button:active:not([disabled]), input[type="button"]:active:not([disabled]), inpu
 /* Notes structure */
 .info, .warning {
     display: flex;
+    align-items: center;
+    justify-content: center;
     text-align: justify;
     padding: var(--gap);
     gap: var(--gap);
@@ -532,7 +538,7 @@ button:active:not([disabled]), input[type="button"]:active:not([disabled]), inpu
     display: flex;
     align-items: center;
     font-size: 32px;
-    line-height: 150%;  /* Vertical centering fix (not work with Comic Sans MS) and minimal height set */
+    line-height: 1;  /* Minimal height set to 100% of font size */
 }
 .info:before { content: 'ⓘ' }
 .warning:before { content: '⚠' }

@@ -112,6 +112,7 @@ async def register_user(request: Request, db: DBAnDep, cookie: html.CookieAnDep,
     while True:
         try:
             user_db = await create_user(db, registration_form)
+            break
         except IntegrityError:
             if first_attempt:
                 first_attempt = False

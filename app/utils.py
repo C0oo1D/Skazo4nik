@@ -17,7 +17,8 @@ from pydantic import BaseModel, BeforeValidator
 from pydantic_core import PydanticUndefined
 
 
-__all__ = ('app_dir_path', 'get_utc_now', 'get_utc_day', 'multiple_lifespan', 'settings')
+__all__ = ('app_dir_path', 'get_utc_now', 'get_utc_day', 'format_exc_inline', 'multiple_lifespan',
+           'settings')
 logger = getLogger(__name__)
 
 
@@ -28,6 +29,16 @@ get_utc_now = partial(datetime.now, tz=UTC)  # sqlalchemy.func.utcnow() fails in
 def get_utc_day(**kwargs):
     """Get start of the current day with optional timedelta params offset"""
     return datetime.combine(date.today() + timedelta(**kwargs), time.min, UTC)
+
+
+def format_exc_inline(exc: Exception) -> str:
+    """Format exception with last traceback frame inline"""
+    tb = exc.__traceback__
+    while tb_next := tb.tb_next:
+        tb = tb_next
+    tb = tb.tb_frame
+    f_lineno, f_code = tb.f_lineno, tb.f_code
+    return f'{exc!r} at {f_code.co_filename}:{f_lineno} in {f_code.co_name}'
 
 
 def multiple_lifespan(*lifespans: Callable[[FastAPI], Awaitable | AsyncContextManager]):
